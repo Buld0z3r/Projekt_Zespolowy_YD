@@ -1,0 +1,54 @@
+{
+  "name": "currenty-backend",
+  "version": "1.0.0",
+  "description": "Backend API for Currenty - NBP currency exchange rates application",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest --forceExit",
+    "test:unit": "node --experimental-vm-modules node_modules/.bin/jest tests/unit --forceExit",
+    "test:integration": "node --experimental-vm-modules node_modules/.bin/jest tests/integration --forceExit",
+    "test:coverage": "node --experimental-vm-modules node_modules/.bin/jest --coverage --forceExit",
+    "test:ci": "node --experimental-vm-modules node_modules/.bin/jest --forceExit --ci --reporters=default --reporters=jest-junit",
+    "build": "echo \"No build step required\""
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {},
+    "testMatch": [
+      "**/tests/**/*.test.js"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/config/database.js"
+    ],
+    "coverageReporters": [
+      "text",
+      "lcov",
+      "html"
+    ],
+    "testTimeout": 30000
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.11.3",
+    "validator": "^13.11.0"
+  },
+  "devDependencies": {
+    "@jest/globals": "^30.3.0",
+    "jest": "^30.3.0",
+    "supertest": "^7.2.2"
+  }
+}

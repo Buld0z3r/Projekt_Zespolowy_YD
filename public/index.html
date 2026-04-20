@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Currenty – Kursy walut NBP</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      padding: 0;
+      color: var(--text);
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: #fff;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo { font-weight: 700; color: var(--primary); font-size: 1.4rem; cursor: pointer; letter-spacing: -0.5px; }
+    .nav-links span { margin-right: 1.5rem; cursor: pointer; color: var(--text-muted); font-weight: 500; transition: color .2s; }
+    .nav-links span:hover, .nav-links span.active { color: var(--primary); }
+    .nav-right { display: flex; align-items: center; gap: .5rem; }
+    .user-info { font-size: .85rem; color: var(--text-muted); margin-right: .5rem; }
+    .user-info strong { color: var(--text); }
+
+    /* ── BUTTONS ── */
+    .btn { padding: .5rem 1.2rem; border-radius: 6px; cursor: pointer; border: none; font-weight: 600; font-size: .9rem; transition: all .2s; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1.5px solid var(--primary) !important; }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-solid { background: var(--primary); color: #fff; }
+    .btn-solid:hover { background: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-sm { padding: .35rem .8rem; font-size: .8rem; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+
+    /* ── SCREENS ── */
+    .screen { display: none; animation: fadeIn .3s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── HERO ── */
+    .hero { text-align: center; margin: 3rem 0 2.5rem; }
+    .hero h1 { font-size: 2rem; margin-bottom: .5rem; }
+    .hero p { color: var(--text-muted); font-size: 1.1rem; }
+    .currency-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    @media (max-width: 680px) { .currency-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      padding: 1.8rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08);
+      text-align: center;
+      border-top: 4px solid var(--primary);
+    }
+    .card h3 { margin: 0 0 .5rem; color: var(--text-muted); font-size: 1rem; }
+    .card .rate-value { font-size: 2.2rem; font-weight: 700; margin: .5rem 0; color: var(--text); }
+    .card .rate-sub { font-size: .85rem; }
+    .rate-up { color: var(--success); }
+    .rate-down { color: var(--danger); }
+    .rate-flat { color: var(--text-muted); }
+
+    /* ── AUTH ── */
+    .auth-container {
+      max-width: 400px;
+      margin: 3rem auto;
+      background: #fff;
+      padding: 2.5rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+    .auth-container h2 { text-align: center; margin-bottom: 1.5rem; }
+    .auth-tabs { display: flex; margin-bottom: 2rem; border-bottom: 2px solid var(--border); }
+    .auth-tab {
+      flex: 1;
+      padding: .7rem;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: all .2s;
+    }
+    .auth-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .input-group { display: flex; flex-direction: column; gap: .4rem; margin-bottom: 1.2rem; }
+    .input-group label { font-size: .85rem; font-weight: 600; color: var(--text); }
+    .input-group input {
+      padding: .75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      transition: border-color .2s;
+      outline: none;
+    }
+    .input-group input:focus { border-color: var(--primary); }
+    .input-group input.error { border-color: var(--danger); }
+    .auth-container .btn { width: 100%; padding: .8rem; font-size: 1rem; margin-top: .5rem; }
+    .auth-hint { text-align: center; margin-top: 1rem; font-size: .85rem; color: var(--text-muted); }
+    .auth-hint a { color: var(--primary); cursor: pointer; text-decoration: underline; }
+    .field-error { font-size: .78rem; color: var(--danger); margin-top: .2rem; }
+
+    /* ── ALERTS ── */
+    .alert {
+      padding: .9rem 1.2rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: .9rem;
+      display: none;
+    }
+    .alert.show { display: flex; align-items: flex-start; gap: .5rem; }
+    .alert-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .alert-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert-info { background: var(--primary-light); color: #1e40af; border: 1px solid #bfdbfe; }
+
+    /* ── DASHBOARD ── */
+    .search-box {
+      background: #fff;
+      padding: 2rem;
+      border-radius: 12px;
+      margin-top: 1.5rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .search-form { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .search-form select, .search-form input[type="date"] {
+      padding: .75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      flex: 1;
+      min-width: 140px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-form select:focus, .search-form input[type="date"]:focus { border-color: var(--primary); }
+    .search-form .btn { padding: .75rem 2rem; white-space: nowrap; }
+
+    .result-display {
+      text-align: center;
+      padding: 2rem;
+      background: var(--bg);
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border);
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .result-label { color: var(--text-muted); text-transform: uppercase; font-size: .8rem; letter-spacing: .05em; }
+    .result-value { font-size: 2.8rem; font-weight: 700; color: var(--primary); margin: .4rem 0; line-height: 1; }
+    .result-source { font-size: .85rem; }
+    .source-cache { color: var(--success); }
+    .source-nbp { color: var(--primary); }
+    .source-empty { color: var(--text-muted); }
+
+    #chart-section { margin-top: 1.5rem; }
+    .chart-period-bar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: .75rem;
+    }
+    .chart-period-label { font-size: .85rem; color: var(--text-muted); white-space: nowrap; }
+    .chart-period-group, .chart-ref-group {
+      display: flex;
+      gap: .35rem;
+      align-items: center;
+    }
+    .chart-ref-group { margin-left: auto; }
+    .chart-period-btn, .chart-ref-btn {
+      padding: .3rem .8rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text-muted);
+      font-size: .82rem;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .chart-period-btn:hover, .chart-ref-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .chart-period-btn.active, .chart-ref-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .chart-area {
+      border: 2px dashed var(--border);
+      height: 300px;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+    .chart-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,.8);
+      color: var(--text-muted);
+      font-size: 1rem;
+      z-index: 2;
+    }
+    .chart-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-muted);
+      font-size: 1rem;
+      text-align: center;
+      padding: 1rem;
+    }
+    #chart-container svg { display: block; overflow: visible; }
+
+    /* ── HISTORY ── */
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    th, td { padding: 1rem 1.2rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; color: #475569; font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg); }
+    .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); }
+
+    /* ── SPINNER ── */
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      vertical-align: middle;
+      margin-right: .4rem;
+    }
+    .spinner-dark { border-color: rgba(37,99,235,.2); border-top-color: var(--primary); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── PASSWORD HINT ── */
+    .password-hints { font-size: .78rem; color: var(--text-muted); margin-top: .3rem; line-height: 1.5; }
+    .hint { display: flex; align-items: center; gap: .3rem; }
+    .hint.ok { color: var(--success); }
+    .hint.fail { color: var(--danger); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo" onclick="App.showScreen('home')">Currenty NBP</div>
+  <div class="nav-links" id="nav-links">
+    <span onclick="App.showScreen('dashboard')" data-screen="dashboard">Wyszukiwarka</span>
+    <span onclick="App.showScreen('history')" data-screen="history" id="nav-history" style="display:none">Moja Historia</span>
+  </div>
+  <div class="nav-right">
+    <span class="user-info" id="nav-user" style="display:none"></span>
+    <button class="btn btn-outline" id="btn-login" onclick="App.showScreen('auth')">Zaloguj się</button>
+    <button class="btn btn-solid" id="btn-register" onclick="App.showScreen('auth', 'register')">Zarejestruj się</button>
+    <button class="btn btn-outline" id="btn-logout" style="display:none" onclick="App.logout()">Wyloguj</button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- ── HOME ── -->
+  <div id="home" class="screen active">
+    <div class="hero">
+      <h1>Aktualne kursy walut na wyciągnięcie ręki</h1>
+      <p>Szybki dostęp do średnich kursów NBP i danych historycznych.</p>
+    </div>
+    <div class="currency-grid" id="home-rates">
+      <div class="card">
+        <h3>Dolar amerykański (USD)</h3>
+        <div class="rate-value" id="home-usd">–</div>
+        <small class="rate-sub rate-flat" id="home-usd-sub">Ładowanie…</small>
+      </div>
+      <div class="card">
+        <h3>Euro (EUR)</h3>
+        <div class="rate-value" id="home-eur">–</div>
+        <small class="rate-sub rate-flat" id="home-eur-sub">Ładowanie…</small>
+      </div>
+      <div class="card">
+        <h3>Frank szwajcarski (CHF)</h3>
+        <div class="rate-value" id="home-chf">–</div>
+        <small class="rate-sub rate-flat" id="home-chf-sub">Ładowanie…</small>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:2.5rem;">
+      <button class="btn btn-solid" style="padding:.8rem 2rem;font-size:1rem;" onclick="App.showScreen('dashboard')">Sprawdź dowolną walutę →</button>
+    </div>
+  </div>
+
+  <!-- ── AUTH ── -->
+  <div id="auth" class="screen">
+    <div class="auth-container">
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="tab-login" onclick="App.switchAuthTab('login')">Logowanie</div>
+        <div class="auth-tab" id="tab-register" onclick="App.switchAuthTab('register')">Rejestracja</div>
+      </div>
+
+      <div id="alert-auth" class="alert"></div>
+
+      <!-- LOGIN FORM -->
+      <form id="form-login" onsubmit="App.handleLogin(event)">
+        <div class="input-group">
+          <label>E-mail lub nazwa użytkownika</label>
+          <input id="login-identifier" type="text" placeholder="jan@kowalski.pl lub admin" autocomplete="username">
+          <span class="field-error" id="err-login-identifier"></span>
+        </div>
+        <div class="input-group">
+          <label>Hasło</label>
+          <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password">
+          <span class="field-error" id="err-login-password"></span>
+        </div>
+        <button type="submit" class="btn btn-solid" id="btn-do-login">Zaloguj się</button>
+        <div class="auth-hint">
+          Nie masz konta? <a onclick="App.switchAuthTab('register')">Zarejestruj się</a>
+          &nbsp;·&nbsp; <a onclick="App.showScreen('forgot')">Przypomnij hasło</a>
+        </div>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="form-register" style="display:none" onsubmit="App.handleRegister(event)">
+        <div class="input-group">
+          <label>Adres E-mail</label>
+          <input id="reg-email" type="email" placeholder="jan@kowalski.pl" autocomplete="email">
+          <span class="field-error" id="err-reg-email"></span>
+        </div>
+        <div class="input-group">
+          <label>Hasło</label>
+          <input id="reg-password" type="password" placeholder="••••••••" autocomplete="new-password" oninput="App.checkPasswordHints(this.value)">
+          <div class="password-hints">
+            <div class="hint" id="hint-len">○ Co najmniej 8 znaków</div>
+            <div class="hint" id="hint-upper">○ Co najmniej jedna wielka litera</div>
+            <div class="hint" id="hint-digit">○ Co najmniej jedna cyfra</div>
+          </div>
+          <span class="field-error" id="err-reg-password"></span>
+        </div>
+        <button type="submit" class="btn btn-solid" id="btn-do-register">Utwórz konto</button>
+        <div class="auth-hint">Masz już konto? <a onclick="App.switchAuthTab('login')">Zaloguj się</a></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── FORGOT PASSWORD ── -->
+  <div id="forgot" class="screen">
+    <div class="auth-container">
+      <h2>Przypomnij hasło</h2>
+      <div id="alert-forgot" class="alert"></div>
+      <form id="form-forgot" onsubmit="App.handleForgot(event)">
+        <div class="input-group">
+          <label>Adres E-mail</label>
+          <input id="forgot-email" type="email" placeholder="jan@kowalski.pl">
+          <span class="field-error" id="err-forgot-email"></span>
+        </div>
+        <button type="submit" class="btn btn-solid">Wyślij token resetowania</button>
+        <div class="auth-hint"><a onclick="App.showScreen('auth')">← Wróć do logowania</a></div>
+      </form>
+      <div id="forgot-token-box" style="display:none;margin-top:1rem;">
+        <div class="alert alert-info show">Token resetowania został wygenerowany. Skopiuj go poniżej, a następnie użyj formularza resetowania hasła.</div>
+        <div class="input-group">
+          <label>Token resetowania</label>
+          <input id="forgot-token-display" type="text" readonly onclick="this.select()">
+        </div>
+        <button class="btn btn-outline" onclick="App.showScreen('reset')">Przejdź do resetowania hasła →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RESET PASSWORD ── -->
+  <div id="reset" class="screen">
+    <div class="auth-container">
+      <h2>Nowe hasło</h2>
+      <div id="alert-reset" class="alert"></div>
+      <form id="form-reset" onsubmit="App.handleReset(event)">
+        <div class="input-group">
+          <label>Token resetowania (64 znaki)</label>
+          <input id="reset-token" type="text" placeholder="Wklej token…">
+          <span class="field-error" id="err-reset-token"></span>
+        </div>
+        <div class="input-group">
+          <label>Nowe hasło</label>
+          <input id="reset-password" type="password" placeholder="••••••••" oninput="App.checkPasswordHints(this.value, 'reset')">
+          <div class="password-hints">
+            <div class="hint" id="hint-len-reset">○ Co najmniej 8 znaków</div>
+            <div class="hint" id="hint-upper-reset">○ Co najmniej jedna wielka litera</div>
+            <div class="hint" id="hint-digit-reset">○ Co najmniej jedna cyfra</div>
+          </div>
+          <span class="field-error" id="err-reset-password"></span>
+        </div>
+        <button type="submit" class="btn btn-solid">Zmień hasło</button>
+        <div class="auth-hint"><a onclick="App.showScreen('auth')">← Wróć do logowania</a></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── DASHBOARD ── -->
+  <div id="dashboard" class="screen">
+    <h2 style="margin-bottom:0;">Panel Analityczny</h2>
+    <p style="color:var(--text-muted);margin-top:.4rem;">Wyszukaj archiwalne kursy z bazy NBP.</p>
+
+    <div id="alert-dashboard" class="alert"></div>
+
+    <div class="search-box">
+      <form class="search-form" onsubmit="App.handleSearch(event)">
+        <select id="search-currency">
+          <option value="">Wybierz walutę…</option>
+        </select>
+        <input type="date" id="search-date">
+        <button type="submit" class="btn btn-solid" id="btn-search">Sprawdź kurs</button>
+      </form>
+
+      <div class="result-display" id="result-display">
+        <span class="source-empty">Wybierz walutę i datę, aby sprawdzić kurs.</span>
+      </div>
+
+      <div id="chart-section" style="display:none;">
+        <div class="chart-period-bar">
+          <span class="chart-period-label">Okres:</span>
+          <div class="chart-period-group" id="chart-period-group">
+            <button class="chart-period-btn" data-days="7" onclick="App.loadChart(7)">7 dni</button>
+            <button class="chart-period-btn active" data-days="30" onclick="App.loadChart(30)">30 dni</button>
+            <button class="chart-period-btn" data-days="90" onclick="App.loadChart(90)">90 dni</button>
+            <button class="chart-period-btn" data-days="365" onclick="App.loadChart(365)">1 rok</button>
+          </div>
+          <div class="chart-ref-group">
+            <span class="chart-period-label">Zakres od:</span>
+            <button class="chart-ref-btn active" id="ref-today" onclick="App.setChartRef('today')">Dziś</button>
+            <button class="chart-ref-btn" id="ref-search" onclick="App.setChartRef('search')">Data wyszukiwania</button>
+          </div>
+        </div>
+        <div class="chart-area">
+          <div class="chart-loading" id="chart-loading" style="display:none;">Ładowanie danych…</div>
+          <div class="chart-empty" id="chart-empty">[ Wybierz okres, aby wygenerować wykres trendu ]</div>
+          <div id="chart-container" style="display:none;width:100%;height:100%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HISTORY ── -->
+  <div id="history" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h2 style="margin:0;">Twoja historia wyszukiwań</h2>
+      <button class="btn btn-outline btn-sm" onclick="App.loadHistory()">Odśwież</button>
+    </div>
+    <div id="alert-history" class="alert"></div>
+    <div id="history-table-wrap">
+      <div class="empty-state">Ładowanie historii…</div>
+    </div>
+  </div>
+
+</div>
+
+<script src="/api-client.js"></script>
+<script>
+const App = (() => {
+  let currentScreen = 'home';
+  let currentCurrency = null;
+  let chartInstance = null;
+  let currentSearchDate = null;
+  let chartRefMode = 'today';
+  let chartDays = 30;
+  let lastToken = null;
+
+  // ── helpers ──────────────────────────────────────────────────
+  const $ = id => document.getElementById(id);
+  const today = () => new Date().toISOString().split('T')[0];
+  const formatDate = iso => new Date(iso).toLocaleDateString('pl-PL', { day: '2-digit', month: 'short', year: 'numeric' });
+  const formatTime = iso => new Date(iso).toLocaleString('pl-PL', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+  function showAlert(id, type, msg) {
+    const el = $(id);
+    if (!el) return;
+    el.className = `alert alert-${type} show`;
+    el.textContent = msg;
+  }
+
+  function hideAlert(id) {
+    const el = $(id);
+    if (el) { el.className = 'alert'; el.textContent = ''; }
+  }
+
+  function setLoading(btnId, loading, label) {
+    const btn = $(btnId);
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.innerHTML = loading ? `<span class="spinner"></span>${label}` : label;
+  }
+
+  // ── screens ──────────────────────────────────────────────────
+  function showScreen(id, authTab) {
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    const el = $(id);
+    if (el) el.classList.add('active');
+    currentScreen = id;
+
+    document.querySelectorAll('.nav-links span[data-screen]').forEach(s => {
+      s.classList.toggle('active', s.dataset.screen === id);
+    });
+
+    if (id === 'auth') {
+      switchAuthTab(authTab || 'login');
+      hideAlert('alert-auth');
+    }
+    if (id === 'history' && API.isLoggedIn()) loadHistory();
+    if (id === 'home') loadHomeRates();
+    if (id === 'dashboard') {
+      $('search-date').value = today();
+      loadCurrencyList();
+    }
+  }
+
+  // ── auth tabs ─────────────────────────────────────────────────
+  function switchAuthTab(tab) {
+    $('form-login').style.display = tab === 'login' ? '' : 'none';
+    $('form-register').style.display = tab === 'register' ? '' : 'none';
+    $('tab-login').classList.toggle('active', tab === 'login');
+    $('tab-register').classList.toggle('active', tab === 'register');
+    hideAlert('alert-auth');
+  }
+
+  // ── password hints ────────────────────────────────────────────
+  function checkPasswordHints(val, suffix = '') {
+    const s = suffix ? '-' + suffix : '';
+    const set = (id, ok) => {
+      const el = $(id);
+      if (!el) return;
+      el.className = 'hint ' + (ok ? 'ok' : 'fail');
+      el.textContent = (ok ? '✓ ' : '✗ ') + el.textContent.replace(/^[✓✗○] /, '');
+    };
+    set(`hint-len${s}`, val.length >= 8);
+    set(`hint-upper${s}`, /[A-Z]/.test(val));
+    set(`hint-digit${s}`, /[0-9]/.test(val));
+  }
+
+  // ── nav state ─────────────────────────────────────────────────
+  function updateNav() {
+    const user = API.getUser();
+    const loggedIn = API.isLoggedIn();
+    $('btn-login').style.display = loggedIn ? 'none' : '';
+    $('btn-register').style.display = loggedIn ? 'none' : '';
+    $('btn-logout').style.display = loggedIn ? '' : 'none';
+    $('nav-history').style.display = loggedIn ? '' : 'none';
+    const navUser = $('nav-user');
+    if (loggedIn && user) {
+      navUser.style.display = '';
+      navUser.innerHTML = `Cześć, <strong>${user.username || user.email}</strong> <small style="color:var(--text-muted)">(${user.role})</small>`;
+    } else {
+      navUser.style.display = 'none';
+    }
+  }
+
+  // ── login ─────────────────────────────────────────────────────
+  async function handleLogin(e) {
+    e.preventDefault();
+    hideAlert('alert-auth');
+    const identifier = $('login-identifier').value.trim();
+    const password = $('login-password').value;
+
+    if (!identifier) { $('err-login-identifier').textContent = 'Podaj e-mail lub nazwę użytkownika.'; return; }
+    $('err-login-identifier').textContent = '';
+    $('err-login-password').textContent = '';
+
+    setLoading('btn-do-login', true, 'Logowanie…');
+    const isEmail = identifier.includes('@');
+    const body = isEmail ? { email: identifier, password } : { username: identifier, password };
+    const res = await API.login(body);
+    setLoading('btn-do-login', false, 'Zaloguj się');
+
+    if (res.success) {
+      updateNav();
+      showScreen('home');
+    } else {
+      showAlert('alert-auth', 'error', res.error || 'Nieprawidłowe dane logowania.');
+    }
+  }
+
+  // ── register ──────────────────────────────────────────────────
+  async function handleRegister(e) {
+    e.preventDefault();
+    hideAlert('alert-auth');
+    const email = $('reg-email').value.trim();
+    const password = $('reg-password').value;
+
+    let ok = true;
+    if (!email) { $('err-reg-email').textContent = 'Podaj adres e-mail.'; ok = false; } else $('err-reg-email').textContent = '';
+    if (!password) { $('err-reg-password').textContent = 'Podaj hasło.'; ok = false; } else $('err-reg-password').textContent = '';
+    if (!ok) return;
+
+    setLoading('btn-do-register', true, 'Tworzenie konta…');
+    const res = await API.register({ email, password });
+    setLoading('btn-do-register', false, 'Utwórz konto');
+
+    if (res.success) {
+      showAlert('alert-auth', 'success', 'Konto zostało utworzone! Możesz się teraz zalogować.');
+      switchAuthTab('login');
+      $('login-identifier').value = email;
+    } else {
+      showAlert('alert-auth', 'error', res.error || 'Błąd rejestracji.');
+    }
+  }
+
+  // ── forgot ────────────────────────────────────────────────────
+  async function handleForgot(e) {
+    e.preventDefault();
+    hideAlert('alert-forgot');
+    const email = $('forgot-email').value.trim();
+    if (!email) { $('err-forgot-email').textContent = 'Podaj adres e-mail.'; return; }
+    $('err-forgot-email').textContent = '';
+
+    const res = await API.forgotPassword({ email });
+    if (res.success && res.data?.token) {
+      $('forgot-token-display').value = res.data.token;
+      $('forgot-token-box').style.display = '';
+      lastToken = res.data.token;
+      showAlert('alert-forgot', 'success', 'Token wygenerowany.');
+    } else {
+      showAlert('alert-forgot', 'info', 'Jeśli konto istnieje, token został wygenerowany.');
+    }
+  }
+
+  // ── reset ─────────────────────────────────────────────────────
+  async function handleReset(e) {
+    e.preventDefault();
+    hideAlert('alert-reset');
+    const token = $('reset-token').value.trim();
+    const password = $('reset-password').value;
+
+    let ok = true;
+    if (!token || token.length !== 64) { $('err-reset-token').textContent = 'Token musi mieć 64 znaki.'; ok = false; } else $('err-reset-token').textContent = '';
+    if (!password) { $('err-reset-password').textContent = 'Podaj nowe hasło.'; ok = false; } else $('err-reset-password').textContent = '';
+    if (!ok) return;
+
+    const res = await API.resetPassword({ token, password });
+    if (res.success) {
+      showAlert('alert-reset', 'success', 'Hasło zostało zmienione. Możesz się zalogować.');
+      setTimeout(() => showScreen('auth'), 1500);
+    } else {
+      showAlert('alert-reset', 'error', res.error || 'Błąd resetowania hasła.');
+    }
+  }
+
+  // ── logout ────────────────────────────────────────────────────
+  function logout() {
+    API.logout();
+    updateNav();
+    showScreen('home');
+  }
+
+  // ── home rates ────────────────────────────────────────────────
+  async function loadHomeRates() {
+    const pairs = [
+      { code: 'USD', elVal: 'home-usd', elSub: 'home-usd-sub' },
+      { code: 'EUR', elVal: 'home-eur', elSub: 'home-eur-sub' },
+      { code: 'CHF', elVal: 'home-chf', elSub: 'home-chf-sub' },
+    ];
+    for (const p of pairs) {
+      const res = await API.getRate(p.code);
+      const el = $(p.elVal), sub = $(p.elSub);
+      if (res.success && res.data) {
+        el.textContent = res.data.rate.toFixed(4) + ' PLN';
+        sub.textContent = res.data.date;
+        sub.className = 'rate-sub rate-flat';
+      } else {
+        el.textContent = 'N/A';
+        sub.textContent = 'Brak danych';
+        sub.className = 'rate-sub rate-flat';
+      }
+    }
+  }
+
+  // ── currencies ────────────────────────────────────────────────
+  async function loadCurrencyList() {
+    const sel = $('search-currency');
+    if (sel.options.length > 1) return;
+    const res = await API.getCurrencies();
+    if (res.success && res.data) {
+      res.data.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.code;
+        opt.textContent = `${c.name} (${c.code})`;
+        sel.appendChild(opt);
+      });
+    }
+  }
+
+  // ── search ────────────────────────────────────────────────────
+  async function handleSearch(e) {
+    e.preventDefault();
+    hideAlert('alert-dashboard');
+    const currency = $('search-currency').value;
+    const date = $('search-date').value;
+
+    if (!currency) { showAlert('alert-dashboard', 'error', 'Wybierz walutę.'); return; }
+
+    setLoading('btn-search', true, 'Pobieranie…');
+    const res = await API.getRate(currency, date || undefined);
+    setLoading('btn-search', false, 'Sprawdź kurs');
+
+    const display = $('result-display');
+    if (res.success && res.data) {
+      const d = res.data;
+      currentCurrency = currency;
+      currentSearchDate = d.date;
+      const fromCache = d.source === 'cache' || d.source === 'database';
+      display.innerHTML = `
+        <span class="result-label">Wynik dla ${d.date}</span>
+        <span class="result-value">1 ${currency} = ${d.rate.toFixed(4)} PLN</span>
+        <span class="result-source ${fromCache ? 'source-cache' : 'source-nbp'}">
+          ${fromCache ? '✓ Dane z lokalnej bazy (cache)' : '✓ Dane pobrane z API NBP'}
+        </span>`;
+      $('chart-section').style.display = 'block';
+      loadChart(chartDays);
+    } else {
+      display.innerHTML = `<span class="source-empty">${res.error || 'Brak danych dla wybranej waluty i daty.'}</span>`;
+      $('chart-section').style.display = 'none';
+      currentCurrency = null;
+      currentSearchDate = null;
+    }
+  }
+
+  // ── chart ─────────────────────────────────────────────────────
+  function setChartRef(mode) {
+    chartRefMode = mode;
+    $('ref-today').classList.toggle('active', mode === 'today');
+    $('ref-search').classList.toggle('active', mode === 'search');
+    loadChart(chartDays);
+  }
+
+  async function loadChart(days) {
+    if (!currentCurrency) return;
+    if (days !== undefined) {
+      chartDays = days;
+      document.querySelectorAll('.chart-period-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.days) === chartDays);
+      });
+    }
+
+    hideAlert('alert-dashboard');
+    $('chart-loading').style.display = 'flex';
+    $('chart-empty').style.display = 'none';
+    $('chart-container').style.display = 'none';
+
+    let endDate;
+    if (chartRefMode === 'search' && currentSearchDate) {
+      endDate = currentSearchDate;
+    } else {
+      const today = new Date();
+      const day = today.getDay();
+      if (day === 0) today.setDate(today.getDate() - 2);
+      else if (day === 6) today.setDate(today.getDate() - 1);
+      endDate = today.toISOString().split('T')[0];
+    }
+
+    const startD = new Date(endDate);
+    startD.setDate(startD.getDate() - chartDays);
+    const startDate = startD.toISOString().split('T')[0];
+
+    const res = await API.getRateHistory(currentCurrency, { startDate, endDate });
+    $('chart-loading').style.display = 'none';
+
+    if (!res.success || !res.data?.chart) {
+      $('chart-empty').style.display = 'flex';
+      $('chart-empty').textContent = 'Nie udało się pobrać danych wykresu.';
+      return;
+    }
+
+    let { labels, values } = res.data.chart;
+    if (!labels || labels.length < 2) {
+      $('chart-empty').style.display = 'flex';
+      $('chart-empty').textContent = 'Brak wystarczających danych historycznych dla wybranego okresu.';
+      return;
+    }
+
+    const combined = labels.map((l, i) => ({ l, v: values[i] })).sort((a, b) => a.l.localeCompare(b.l));
+    labels = combined.map(x => x.l);
+    values = combined.map(x => x.v);
+
+    const container = $('chart-container');
+    container.style.display = 'block';
+    container.innerHTML = buildSvgChart(labels, values, currentCurrency, chartDays);
+  }
+
+  function buildSvgChart(labels, values, currency, days) {
+    const W = 800, H = 300;
+    const pad = { top: 28, right: 24, bottom: 36, left: 68 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    const rawMin = Math.min(...values);
+    const rawMax = Math.max(...values);
+    const spread = rawMax - rawMin || rawMin * 0.01 || 0.001;
+    const min = rawMin - spread * 0.08;
+    const max = rawMax + spread * 0.08;
+    const yScale = plotH / (max - min);
+    const xStep = plotW / (labels.length - 1);
+
+    const toX = i => (pad.left + i * xStep).toFixed(2);
+    const toY = v => (pad.top + (max - v) * yScale).toFixed(2);
+
+    const decimals = rawMax < 1 ? 4 : rawMax < 10 ? 4 : 4;
+    const labelFmt = days >= 365 ? (l => l.slice(0, 7)) : (l => l.slice(5));
+    const maxLabels = days >= 365 ? 8 : days >= 90 ? 7 : 6;
+    const labelStep = Math.max(1, Math.ceil(labels.length / maxLabels));
+
+    let parts = [];
+
+    parts.push(`<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563eb" stop-opacity="0.18"/><stop offset="100%" stop-color="#2563eb" stop-opacity="0"/></linearGradient></defs>`);
+
+    for (let i = 0; i <= 4; i++) {
+      const y = (pad.top + (plotH / 4) * i).toFixed(2);
+      const val = (max - ((max - min) / 4) * i).toFixed(decimals);
+      parts.push(`<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`);
+      parts.push(`<text x="${pad.left - 6}" y="${parseFloat(y) + 4}" text-anchor="end" fill="#94a3b8" font-size="10.5" font-family="system-ui,sans-serif">${val}</text>`);
+    }
+
+    labels.forEach((l, i) => {
+      if (i % labelStep === 0 || i === labels.length - 1) {
+        parts.push(`<text x="${toX(i)}" y="${H - 5}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="system-ui,sans-serif">${labelFmt(l)}</text>`);
+      }
+    });
+
+    const areaPoints = `${toX(0)},${pad.top + plotH} ` + values.map((v, i) => `${toX(i)},${toY(v)}`).join(' ') + ` ${toX(values.length - 1)},${pad.top + plotH}`;
+    parts.push(`<polygon points="${areaPoints}" fill="url(#cg)"/>`);
+
+    const linePoints = values.map((v, i) => `${toX(i)},${toY(v)}`).join(' ');
+    parts.push(`<polyline points="${linePoints}" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
+
+    const daysLabel = days === 7 ? '7 dni' : days === 30 ? '30 dni' : days === 90 ? '90 dni' : '1 rok';
+    parts.push(`<text x="${pad.left}" y="18" fill="#1e293b" font-size="12" font-weight="600" font-family="system-ui,sans-serif">${currency}/PLN \u2013 trend ${daysLabel}</text>`);
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${parts.join('')}</svg>`;
+  }
+
+  // ── history ───────────────────────────────────────────────────
+  async function loadHistory() {
+    if (!API.isLoggedIn()) {
+      showScreen('auth');
+      showAlert('alert-auth', 'info', 'Zaloguj się, by zobaczyć historię wyszukiwań.');
+      return;
+    }
+    hideAlert('alert-history');
+    const wrap = $('history-table-wrap');
+    wrap.innerHTML = '<div class="empty-state"><span class="spinner spinner-dark"></span> Ładowanie…</div>';
+
+    const res = await API.getSearchHistory();
+    if (!res.success) {
+      wrap.innerHTML = `<div class="empty-state">Błąd: ${res.error}</div>`;
+      return;
+    }
+    const history = res.data?.history || [];
+    if (history.length === 0) {
+      wrap.innerHTML = '<div class="empty-state">Brak historii wyszukiwań. Wyszukaj jakiś kurs.</div>';
+      return;
+    }
+    wrap.innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Data zapytania</th>
+          <th>Kurs</th>
+          <th>Wartość</th>
+          <th>Akcja</th>
+        </tr></thead>
+        <tbody>
+          ${history.map(h => `
+            <tr>
+              <td>${formatTime(h.searchedAt)}</td>
+              <td><strong>${h.currency}</strong> (na dzień: ${h.date})</td>
+              <td>${h.rate.toFixed(4)} PLN</td>
+              <td>
+                <button class="btn btn-outline btn-sm"
+                  onclick="App.reloadFromHistory('${h.currency}','${h.date}')">
+                  Załaduj ponownie
+                </button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function reloadFromHistory(currency, date) {
+    showScreen('dashboard');
+    const sel = $('search-currency');
+    $('search-date').value = date;
+    const trySet = () => {
+      const opt = [...sel.options].find(o => o.value === currency);
+      if (opt) opt.selected = true;
+      else setTimeout(trySet, 100);
+    };
+    trySet();
+    setTimeout(() => $('btn-search').click(), 200);
+  }
+
+  // ── init ──────────────────────────────────────────────────────
+  function init() {
+    $('search-date').value = today();
+    updateNav();
+    loadHomeRates();
+    loadCurrencyList();
+
+    if (lastToken) $('reset-token').value = lastToken;
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  return { showScreen, switchAuthTab, handleLogin, handleRegister, handleForgot, handleReset, handleSearch, logout, loadHistory, reloadFromHistory, loadChart, setChartRef, checkPasswordHints, updateNav };
+})();
+</script>
+
+</body>
+</html>

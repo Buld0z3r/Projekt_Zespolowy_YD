@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Currency Monitor - Makieta Aplikacji</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 0; color: var(--text); }
+        
+        /* Nawigacja */
+        nav { background: #fff; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .logo { font-weight: bold; color: var(--primary); font-size: 1.5rem; cursor: pointer; }
+        .nav-links span { margin-right: 1.5rem; cursor: pointer; color: #64748b; font-weight: 500; }
+        .nav-links span:hover { color: var(--primary); }
+        .nav-buttons button { margin-left: 0.5rem; padding: 0.5rem 1.2rem; border-radius: 6px; cursor: pointer; border: none; font-weight: bold; }
+        .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary) !important; }
+        .btn-solid { background: var(--primary); color: white; }
+
+        .container { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+        
+        /* Mechanizm ukrywania ekranów */
+        .screen { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Kafelki - Ekran Powitalny */
+        .hero { text-align: center; margin-bottom: 3rem; margin-top: 3rem; }
+        .currency-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+        .card { background: var(--card); padding: 2rem; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); text-align: center; border-top: 4px solid var(--primary); }
+        .card h3 { margin: 0; color: #64748b; font-size: 1.1rem; }
+        .card p { font-size: 2.5rem; font-weight: bold; margin: 1rem 0; color: var(--text); }
+
+        /* Formularze Auth */
+        .auth-container { max-width: 400px; margin: 4rem auto; background: #fff; padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .input-group { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.5rem; }
+        input { padding: 0.8rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; }
+        .auth-container button { width: 100%; padding: 0.8rem; font-size: 1.1rem; }
+
+        /* Dashboard */
+        .search-box { background: #fff; padding: 2rem; border-radius: 12px; margin-top: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .search-form { display: flex; gap: 1rem; margin-bottom: 2rem; }
+        select { padding: 0.8rem; border: 1px solid #cbd5e1; border-radius: 6px; flex: 1; font-size: 1rem; }
+        
+        .result-display { text-align: center; padding: 2rem; background: #f8fafc; border-radius: 8px; margin-bottom: 2rem; border: 1px solid #e2e8f0; }
+        .chart-placeholder { background: #fff; border: 2px dashed #cbd5e1; height: 300px; display: flex; align-items: center; justify-content: center; color: #94a3b8; border-radius: 8px; font-size: 1.2rem; }
+
+        /* Historia */
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        th, td { padding: 1.2rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f1f5f9; color: #475569; font-weight: 600; }
+        tr:hover { background: #f8fafc; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo" onclick="showScreen('home')">CurrencyMonitor NBP</div>
+    <div class="nav-links">
+        <span onclick="showScreen('dashboard')">Wyszukiwarka</span>
+        <span onclick="showScreen('history')">Moja Historia</span>
+    </div>
+    <div class="nav-buttons">
+        <button class="btn-outline" onclick="showScreen('auth')">Zaloguj</button>
+        <button class="btn-solid" onclick="showScreen('auth')">Zarejestruj się</button>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div id="home" class="screen active">
+        <div class="hero">
+            <h1>Aktualne kursy walut na wyciągnięcie ręki</h1>
+            <p style="color: #64748b; font-size: 1.2rem;">Szybki dostęp do średnich kursów i danych historycznych.</p>
+        </div>
+        <div class="currency-grid">
+            <div class="card">
+                <h3>Dolar amerykański (USD)</h3>
+                <p>3.98 PLN</p>
+                <small style="color: #10b981;">▲ +0.02</small>
+            </div>
+            <div class="card">
+                <h3>Euro (EUR)</h3>
+                <p>4.31 PLN</p>
+                <small style="color: #ef4444;">▼ -0.01</small>
+            </div>
+            <div class="card">
+                <h3>Dolar do Euro (USD/EUR)</h3>
+                <p>0.92</p>
+                <small style="color: #64748b;">Stabilnie</small>
+            </div>
+        </div>
+    </div>
+
+    <div id="auth" class="screen">
+        <div class="auth-container">
+            <h2 style="text-align: center; margin-bottom: 2rem;">Dostęp do panelu</h2>
+            <div class="input-group">
+                <label>Adres E-mail</label>
+                <input type="email" placeholder="jan@kowalski.pl">
+            </div>
+            <div class="input-group">
+                <label>Hasło</label>
+                <input type="password" placeholder="••••••••">
+            </div>
+            <button class="btn-solid" onclick="showScreen('dashboard')">Zaloguj / Zarejestruj</button>
+        </div>
+    </div>
+
+    <div id="dashboard" class="screen">
+        <h2 style="margin-bottom: 0;">Panel Analityczny</h2>
+        <p style="color: #64748b; margin-top: 0.5rem;">Wyszukaj archiwalne kursy z bazy NBP.</p>
+        
+        <div class="search-box">
+            <div class="search-form">
+                <select>
+                    <option>Wybierz walutę...</option>
+                    <option selected>Euro (EUR)</option>
+                    <option>Dolar (USD)</option>
+                    <option>Frank (CHF)</option>
+                </select>
+                <input type="date" value="2026-02-26">
+                <button class="btn-solid" style="padding: 0 2rem;">Pobierz dane</button>
+            </div>
+
+            <div class="result-display">
+                <p style="margin: 0; color: #64748b; text-transform: uppercase; font-size: 0.9rem;">Wynik dla 26 Lutego 2026</p>
+                <h1 style="margin: 0.5rem 0; color: var(--primary); font-size: 3rem;">1 EUR = 4.2224 PLN</h1>
+                <p style="margin: 0; font-size: 0.9rem; color: #10b981;">✓ Dane pobrane z lokalnej bazy (Cache)</p>
+            </div>
+
+            <div class="chart-placeholder">
+                [ Obszar na interaktywny wykres liniowy - Trend 30-dniowy ]
+            </div>
+        </div>
+    </div>
+
+    <div id="history" class="screen">
+        <h2>Twoja historia wyszukiwań</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Data zapytania w systemie</th>
+                    <th>Sprawdzany kurs</th>
+                    <th>Wartość</th>
+                    <th>Zarządzaj</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Dzisiaj, 14:20</td>
+                    <td><strong>EUR</strong> (na dzień: 2026-02-26)</td>
+                    <td>4.2224 PLN</td>
+                    <td><button class="btn-outline" style="font-size: 0.8rem;" onclick="showScreen('dashboard')">Załaduj ponownie</button></td>
+                </tr>
+                <tr>
+                    <td>Wczoraj, 09:15</td>
+                    <td><strong>USD</strong> (na dzień: 2026-02-01)</td>
+                    <td>3.9902 PLN</td>
+                    <td><button class="btn-outline" style="font-size: 0.8rem;" onclick="showScreen('dashboard')">Załaduj ponownie</button></td>
+                </tr>
+                <tr>
+                    <td>5 Marca 2026, 18:00</td>
+                    <td><strong>CHF</strong> (na dzień: 2026-03-05)</td>
+                    <td>4.5120 PLN</td>
+                    <td><button class="btn-outline" style="font-size: 0.8rem;" onclick="showScreen('dashboard')">Załaduj ponownie</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+</script>
+
+</body>
+</html>
